@@ -1,6 +1,6 @@
 from torch import nn
-from src.mechinterp.sparsity import AbsTopK
-from src.mechinterp.attention import SparseAttention
+from mechinterp.sparsity import AbsTopK
+from mechinterp.attention import SparseAttention
 
 
 class Block(nn.Module):
@@ -16,4 +16,13 @@ class Block(nn.Module):
         self.resid_topk = AbsTopK(k_resid)
 
     def forward(self, x):
+        h = self.ln1(x)
+        a, _ = self.attn(h, h, h)
+        x = x + a
+
+        h = nn.GELU(self.fc_in(self.ln2(x)))
+        h = self.mlp_topk(h)
+        x = x + self.fc_out(h)
+
+        x = self.resid_topk(x)
         return x
