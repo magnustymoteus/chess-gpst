@@ -8,7 +8,7 @@ import torch.nn.functional as F
 from mechinterp.data import GameDataset, get_batch
 from mechinterp.model import ChessGPST
 from mechinterp.sparsity import apply_topk_weight_sparsity, density_schedule
-from mechinterp.tokenize import VOCAB
+from mechinterp.tokenizer import VOCAB
 
 
 # ---------- 1. config ----------

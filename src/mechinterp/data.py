@@ -7,7 +7,7 @@ from multiprocessing import Pool
 import chess.pgn
 import numpy as np
 
-from mechinterp.tokenize import encode
+from mechinterp.tokenizer import encode
 
 
 def good(h):
