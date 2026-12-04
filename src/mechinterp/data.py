@@ -1,8 +1,59 @@
+import io
+import sys
+from array import array
+from multiprocessing import Pool
+
 import chess.pgn
+import numpy as np
+
+from mechinterp.tokenize import encode
 
 
-def games_from_pgn(path):
-    """Yield each game as a list of UCI moves, e.g. ['e2e4', 'e7e5', 'g1f3', ...]."""
-    with open(path) as f:
-        while (game := chess.pgn.read_game(f)) is not None:
-            yield [move.uci() for move in game.mainline_moves()]
+def good(h):
+    try:
+        elo = min(int(h["WhiteElo"]), int(h["BlackElo"]))
+        base, inc = map(int, h["TimeControl"].split("+"))
+    except (KeyError, ValueError):  # "?" Elo or "-" time control
+        return False
+    return elo >= 1500 and base + 40 * inc >= 180 and h.get("Termination") == "Normal"
+
+
+def split_games(f):
+    """Cut the PGN text into one string per game (every game starts with [Event ...])."""
+    buf = []
+    for line in f:
+        if line.startswith("[Event ") and buf:
+            yield "".join(buf)
+            buf = []
+        buf.append(line)
+    if buf:
+        yield "".join(buf)
+
+
+def parse(text, max_plies=255):
+    """Runs in a worker process: one game's text -> token ids, or None if filtered out."""
+    game = chess.pgn.read_game(io.StringIO(text))
+    if game is None:
+        return None
+    moves = [m.uci() for m in game.mainline_moves()]
+    if good(game.headers) and 1 <= len(moves) <= max_plies:
+        return encode(moves)
+    return None
+
+
+def preprocess(f, out_prefix, max_games, workers=12):
+    tokens, offsets = array("H"), array("q", [0])
+    with Pool(workers) as pool:
+        for ids in pool.imap(parse, split_games(f), chunksize=256):
+            if ids:
+                tokens.extend(ids)
+                offsets.append(len(tokens))
+                if len(offsets) > max_games:
+                    break
+    np.save(f"{out_prefix}_tokens.npy", np.array(tokens, dtype=np.uint16))
+    np.save(f"{out_prefix}_offsets.npy", np.array(offsets, dtype=np.int64))
+
+
+if __name__ == "__main__":
+    # zstd -dc lichess.pgn.zst | python -m mechinterp.data data/lichess 6000000
+    preprocess(sys.stdin, sys.argv[1], int(sys.argv[2]))
