@@ -1,4 +1,5 @@
 import io
+import torch
 import sys
 from array import array
 from multiprocessing import Pool
@@ -52,6 +53,31 @@ def preprocess(f, out_prefix, max_games, workers=12):
                     break
     np.save(f"{out_prefix}_tokens.npy", np.array(tokens, dtype=np.uint16))
     np.save(f"{out_prefix}_offsets.npy", np.array(offsets, dtype=np.int64))
+
+
+class GameDataset:
+    def __init__(self, prefix, split, val_frac=0.01):
+        self.tokens = np.load(f"{prefix}_tokens.npy", mmap_mode="r")
+        offsets = np.load(f"{prefix}_offsets.npy")
+        n_val = max(
+            1, int((len(offsets) - 1) * val_frac)
+        )  # last 1% of games = validation
+        self.offsets = offsets[-n_val - 1 :] if split == "val" else offsets[:-n_val]
+
+    def __len__(self):
+        return len(self.offsets) - 1
+
+    def game(self, i):
+        return self.tokens[self.offsets[i] : self.offsets[i + 1]]
+
+
+def get_batch(ds, batch_size, device):
+    games = [ds.game(i) for i in np.random.randint(len(ds), size=batch_size)]
+    x = np.zeros((batch_size, max(len(g) for g in games)), dtype=np.int64)  # 0 = <pad>
+    for row, g in enumerate(games):
+        x[row, : len(g)] = g
+    x = torch.from_numpy(x).to(device)
+    return x[:, :-1], x[:, 1:]  # inputs, targets
 
 
 if __name__ == "__main__":
