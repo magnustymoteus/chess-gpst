@@ -13,16 +13,20 @@ class Block(nn.Module):
         self.fc_out = nn.Linear(d_mlp, d_model)
 
         self.mlp_topk = AbsTopK(k_mlp)
+        self.mlp_topk_in = AbsTopK(k_mlp)
+        self.mlp_topk_out = AbsTopK(k_mlp)
         self.resid_topk = AbsTopK(k_resid)
 
     def forward(self, x):
-        h = self.ln1(x)
-        a, _ = self.attn(h, h, h)
-        x = x + a
+        x = x + self.attn(
+            self.ln1(x)
+        )  # attention already sparsifies its own read and write
 
-        h = nn.GELU(self.fc_in(self.ln2(x)))
-        h = self.mlp_topk(h)
-        x = x + self.fc_out(h)
-
-        x = self.resid_topk(x)
+        h = self.mlp_topk_in(self.ln2(x))  # read:  the MLP looks at only a few channels
+        h = self.mlp_topk(
+            nn.functional.gelu(self.fc_in(h))
+        )  # hidden: only a few neurons fire
+        x = x + self.mlp_topk_out(
+            self.fc_out(h)
+        )  # write: the MLP adds only a few notes
         return x
