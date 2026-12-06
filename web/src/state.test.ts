@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gameReducer, isPlayersTurn, undoMoves } from './state'
+import { gameReducer, isPlayersTurn, othersInterventions, undoMoves } from './state'
 
 test('isPlayersTurn', () => {
   expect(isPlayersTurn([], 'w')).toBe(true)
@@ -25,4 +25,13 @@ test('ignores stale model reply', () => {
 test('newGame resets moves and interventions', () => {
   const s = { moves: ['e2e4'], player: 'w' as const, interventions: [{ layer: 0, neuron: 1, scale: 0 }] }
   expect(gameReducer(s, { type: 'newGame', player: 'b' })).toEqual({ moves: [], player: 'b', interventions: [] })
+})
+
+test("a neuron's own intervention is left out when reading its activations", () => {
+  const ivs = [
+    { layer: 4, neuron: 725, scale: 0 },
+    { layer: 2, neuron: 9, scale: 2 },
+  ]
+  expect(othersInterventions(ivs, { layer: 4, neuron: 725 })).toEqual([{ layer: 2, neuron: 9, scale: 2 }])
+  expect(othersInterventions(ivs, { layer: 3, neuron: 725 })).toEqual(ivs)
 })

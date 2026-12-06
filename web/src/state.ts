@@ -41,3 +41,9 @@ export function gameReducer(s: GameState, a: Action): GameState {
       return { ...s, interventions: a.interventions }
   }
 }
+
+/** Interventions to apply when reading one neuron's activations: all but its own, so an
+ *  ablated neuron still shows what it would have done. */
+export function othersInterventions(ivs: Intervention[], sel: { layer: number; neuron: number }): Intervention[] {
+  return ivs.filter((iv) => !(iv.layer === sel.layer && iv.neuron === sel.neuron))
+}

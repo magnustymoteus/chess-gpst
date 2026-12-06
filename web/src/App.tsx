@@ -3,11 +3,17 @@ import './App.css'
 import { type ModelInfo, fetchModels } from './api'
 import { Board } from './Board'
 import type { Arrow } from './chess'
+import { AttentionPanel } from './AttentionPanel'
+import { LensPanel } from './LensPanel'
 import { MoveList } from './MoveList'
+import { NeuronsPanel } from './NeuronsPanel'
 import { NextMovePanel } from './NextMovePanel'
+import { type Tab, middleBoard } from './overlay'
+import { Tabs } from './Tabs'
 import { type Color, gameReducer, isPlayersTurn } from './state'
 import { TopBar } from './TopBar'
 import { useAnalysis } from './useAnalysis'
+import { useNeuron } from './useNeuron'
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -19,6 +25,9 @@ export default function App() {
   const [playAs, setPlayAs] = useState<Color>('w')
   const [layer, setLayer] = useState(0)
   const [arrows, setArrows] = useState(true)
+  const [tab, setTab] = useState<Tab>('neurons')
+  const [head, setHead] = useState(0)
+  const [selected, setSelected] = useState<{ layer: number; neuron: number } | null>(null)
 
   useEffect(() => {
     fetchModels()
@@ -37,6 +46,7 @@ export default function App() {
   const nLayers = info?.n_layers ?? 0
   const { data, fresh, loading, error } = useAnalysis(model, game.moves, game.interventions)
   const playersTurn = isPlayersTurn(game.moves, game.player)
+  const neuron = useNeuron(model, game.moves, selected, game.interventions)
 
   // the model replies once the analysis of the current position is in
   useEffect(() => {
@@ -51,6 +61,8 @@ export default function App() {
     setModel(name)
     const m = models.find((x) => x.name === name)
     if (m) setLayer((l) => Math.min(l, m.n_layers - 1))
+    setSelected(null)
+    setHead(0)
     dispatch({ type: 'setInterventions', interventions: [] })
   }
 
@@ -64,6 +76,18 @@ export default function App() {
           .slice(0, 3)
           .map((m) => ({ from: m.move.slice(0, 2), to: m.move.slice(2, 4), weight: m.p }))
       : []
+
+  // the middle board and attention highlights describe the position `data` was computed for
+  const dataMoves = shown ? game.moves.slice(0, shown.moves_san.length) : []
+  const middle = shown
+    ? middleBoard(tab, { analysis: shown, moves: dataMoves, layer, head, neuron: neuron.data, selected })
+    : null
+  const attnHighlight: Record<number, number> = {}
+  if (tab === 'attention' && shown && layer >= 0) {
+    shown.layers[layer]?.attention[head]?.weights.forEach((w, j) => {
+      if (j > 0) attnHighlight[j - 1] = w
+    })
+  }
 
   let status = ''
   if (shown?.game_over && fresh) status = `Game over: ${shown.game_over}`
@@ -104,15 +128,32 @@ export default function App() {
             lastMove={fresh ? (game.moves.at(-1) ?? null) : null}
             onMove={(uci) => dispatch({ type: 'play', uci })}
           />
-          <MoveList sans={shown?.moves_san ?? []} />
+          <MoveList sans={shown?.moves_san ?? []} highlight={attnHighlight} />
           <NextMovePanel data={shown} />
         </section>
         <section className="col">
-          <div className="col-title">Inside the model</div>
-          <Board fen={fen} flipped={game.player === 'b'} />
+          <div className="col-title">{middle?.title ?? 'Inside the model'}</div>
+          <Board fen={middle?.fen ?? fen} overlay={middle?.overlay} flipped={game.player === 'b'} />
+          <div className="caption">{middle?.caption}</div>
         </section>
-        <section className="col wide">
-          <div className="panel muted">Interpretability tabs come next.</div>
+        <section className="col">
+          <Tabs tab={tab} onTab={setTab} />
+          {shown && tab === 'neurons' && (
+            <NeuronsPanel
+              analysis={shown}
+              layer={layer}
+              selected={selected}
+              neuron={neuron.data}
+              neuronError={neuron.error}
+              interventions={game.interventions}
+              onSelect={setSelected}
+              onInterventions={(interventions) => dispatch({ type: 'setInterventions', interventions })}
+            />
+          )}
+          {shown && tab === 'attention' && (
+            <AttentionPanel analysis={shown} layer={layer} head={head} onHead={setHead} />
+          )}
+          {shown && tab === 'lens' && <LensPanel analysis={shown} layer={layer} onLayer={setLayer} />}
         </section>
       </div>
     </div>
