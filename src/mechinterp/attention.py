@@ -31,6 +31,9 @@ class SparseAttention(nn.Module):
         self.hook_pattern = nn.Identity()
         self.hook_z = nn.Identity()
 
+        # viewer/analysis: always take the explicit path so hook_pattern fires
+        self.record_pattern = False
+
     def split_heads(self, t):  # (B, T, H*dh) -> (B, H, T, dh)
         B, T, _ = t.shape
         return t.view(B, T, self.n_heads, self.d_head).transpose(1, 2)
@@ -42,7 +45,7 @@ class SparseAttention(nn.Module):
         k = self.split_heads(self.topk_k(self.W_K(x)))
         v = self.split_heads(self.topk_v(self.W_V(x)))
 
-        if self.sink is None and not return_pattern:
+        if self.sink is None and not return_pattern and not self.record_pattern:
             # fast path for training: fused kernel, never stores the T x T pattern
             z = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         else:
