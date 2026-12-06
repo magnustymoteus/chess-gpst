@@ -26,6 +26,14 @@ def tiny_model(request) -> ChessGPST:
     return build(TINY[request.param])
 
 
+@pytest.fixture(params=["dense", "sparse"])
+def loaded(request, runs_dir):
+    from mechinterp.viewer.analysis import load_checkpoint
+
+    name = TINY[request.param]["run_name"]
+    return load_checkpoint(runs_dir / name / "model.pt", torch.device("cpu"))
+
+
 @pytest.fixture
 def runs_dir(tmp_path) -> Path:
     runs = tmp_path / "runs"
