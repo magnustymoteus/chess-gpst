@@ -97,7 +97,7 @@ export function Board({
           if (lastMove && (lastMove.slice(0, 2) === sq || lastMove.slice(2, 4) === sq)) classes.push('last')
           if (interactive && movable.has(sq)) classes.push('movable')
           return (
-            <div key={sq} className={classes.join(' ')} onClick={() => click(sq)}>
+            <div key={sq} data-square={sq} className={classes.join(' ')} onClick={() => click(sq)}>
               {o && o.alpha > 0 && <div className="tint" style={{ background: hexToRgba(o.color, o.alpha) }} />}
               {targets.includes(sq) && <div className={piece ? 'target capture' : 'target'} />}
               {piece && (
@@ -117,24 +117,28 @@ export function Board({
       {arrows.length > 0 && (
         <svg className="arrows" viewBox="0 0 8 8">
           <defs>
-            <marker id="arrowhead" markerWidth="3" markerHeight="3" refX="1.6" refY="1.5" orient="auto">
-              <path d="M0,0 L3,1.5 L0,3 z" fill="#1f7a3a" />
+            <marker id="arrowhead" markerUnits="userSpaceOnUse" markerWidth="0.42" markerHeight="0.42" refX="0.12" refY="0.21" orient="auto">
+              <path d="M0,0 L0.42,0.21 L0,0.42 z" fill="#1f7a3a" />
             </marker>
           </defs>
           {arrows.map((a, i) => {
             const [r1, c1] = pos(a.from)
             const [r2, c2] = pos(a.to)
+            // stop short of the target centre so the head ends on it
+            const len = Math.hypot(c2 - c1, r2 - r1) || 1
+            const x2 = c2 + 0.5 - ((c2 - c1) / len) * 0.3
+            const y2 = r2 + 0.5 - ((r2 - r1) / len) * 0.3
             return (
               <line
                 key={i}
                 x1={c1 + 0.5}
                 y1={r1 + 0.5}
-                x2={c2 + 0.5}
-                y2={r2 + 0.5}
+                x2={x2}
+                y2={y2}
                 stroke="#1f7a3a"
                 strokeWidth={0.06 + 0.16 * a.weight}
-                strokeOpacity={0.35 + 0.55 * a.weight}
                 strokeLinecap="round"
+                opacity={0.45 + 0.5 * a.weight}
                 markerEnd="url(#arrowhead)"
               />
             )
