@@ -1,4 +1,4 @@
-import type { Intervention } from './api'
+import type { Intervention, NeuronInfo } from './api'
 
 export type Color = 'w' | 'b'
 export type GameState = { moves: string[]; player: Color; interventions: Intervention[] }
@@ -46,4 +46,15 @@ export function gameReducer(s: GameState, a: Action): GameState {
  *  ablated neuron still shows what it would have done. */
 export function othersInterventions(ivs: Intervention[], sel: { layer: number; neuron: number }): Intervention[] {
   return ivs.filter((iv) => !(iv.layer === sel.layer && iv.neuron === sel.neuron))
+}
+
+export type NeuronResult = { model: string; layer: number; neuron: number; data: NeuronInfo }
+
+/** The last neuron result, but only if it is for this model and neuron (never show another neuron's data). */
+export function sameNeuronData(
+  got: NeuronResult | null,
+  model: string,
+  sel: { layer: number; neuron: number },
+): NeuronInfo | null {
+  return got && got.model === model && got.layer === sel.layer && got.neuron === sel.neuron ? got.data : null
 }

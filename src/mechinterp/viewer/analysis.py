@@ -190,16 +190,17 @@ def analyze(lm: LoadedModel, moves: list[str], interventions: Sequence[Intervent
     used = run_with_hooks(lm, ids, interventions) if interventions else base
     last = used.logits[-1]
 
+    # every per-layer view describes the model as it runs now, interventions included
     layers = []
-    for i in range(len(base.neurons)):
-        acts = base.neurons[i][-1]
+    for i in range(len(used.neurons)):
+        acts = used.neurons[i][-1]
         top = acts.abs().topk(min(top_neurons, len(acts))).indices.tolist()
-        pattern = base.patterns[i][:, -1, :]  # (H, T): what the last position attends to
+        pattern = used.patterns[i][:, -1, :]  # (H, T): what the last position attends to
         layers.append({
             "top_neurons": [{"neuron": n, "act": float(acts[n])} for n in top],
             "attention": [{"head": h, "weights": pattern[h].tolist(),
                            "sharpness": sharpness(pattern[h])} for h in range(len(pattern))],
-            "lens": move_entries(lens_logits(lm, base.resid[i][-1]), board, 3),
+            "lens": move_entries(lens_logits(lm, used.resid[i][-1]), board, 3),
         })
 
     top1 = raw_top1(last)
@@ -215,7 +216,7 @@ def analyze(lm: LoadedModel, moves: list[str], interventions: Sequence[Intervent
         "next_moves": move_entries(base.logits[-1], board, 10),
         "next_moves_intervened": move_entries(last, board, 10) if interventions else None,
         "layers": layers,
-        "lens_embed": move_entries(lens_logits(lm, base.resid_embed[-1]), board, 3),
+        "lens_embed": move_entries(lens_logits(lm, used.resid_embed[-1]), board, 3),
     }
 
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gameReducer, isPlayersTurn, othersInterventions, undoMoves } from './state'
+import { gameReducer, isPlayersTurn, othersInterventions, sameNeuronData, undoMoves } from './state'
 
 test('isPlayersTurn', () => {
   expect(isPlayersTurn([], 'w')).toBe(true)
@@ -34,4 +34,13 @@ test("a neuron's own intervention is left out when reading its activations", () 
   ]
   expect(othersInterventions(ivs, { layer: 4, neuron: 725 })).toEqual([{ layer: 2, neuron: 9, scale: 2 }])
   expect(othersInterventions(ivs, { layer: 3, neuron: 725 })).toEqual(ivs)
+})
+
+test("a neuron's previous data is reused only for the same model and neuron", () => {
+  const data = { activations: [1], pushes_up: [], pushes_down: [] }
+  const got = { model: 'm', layer: 3, neuron: 417, data }
+  expect(sameNeuronData(got, 'm', { layer: 3, neuron: 417 })).toBe(data)
+  expect(sameNeuronData(got, 'm', { layer: 3, neuron: 12 })).toBeNull()
+  expect(sameNeuronData(got, 'other', { layer: 3, neuron: 417 })).toBeNull()
+  expect(sameNeuronData(null, 'm', { layer: 3, neuron: 417 })).toBeNull()
 })

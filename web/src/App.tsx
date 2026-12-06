@@ -8,7 +8,7 @@ import { LensPanel } from './LensPanel'
 import { MoveList } from './MoveList'
 import { NeuronsPanel } from './NeuronsPanel'
 import { NextMovePanel } from './NextMovePanel'
-import { type Tab, middleBoard } from './overlay'
+import { type Tab, middleBoard, nextMoveArrows } from './overlay'
 import { Tabs } from './Tabs'
 import { type Color, gameReducer, isPlayersTurn } from './state'
 import { TopBar } from './TopBar'
@@ -69,13 +69,7 @@ export default function App() {
   const shown = data // the last good analysis stays on screen while the next one loads
   const fen = shown?.fen ?? START_FEN
   const interactive = fresh && playersTurn && !data?.game_over
-  const arrowList: Arrow[] =
-    arrows && shown && !shown.game_over
-      ? shown.next_moves
-          .filter((m) => m.legal)
-          .slice(0, 3)
-          .map((m) => ({ from: m.move.slice(0, 2), to: m.move.slice(2, 4), weight: m.p }))
-      : []
+  const arrowList: Arrow[] = arrows && shown && !shown.game_over ? nextMoveArrows(shown) : []
 
   // the middle board and attention highlights describe the position `data` was computed for
   const dataMoves = shown ? game.moves.slice(0, shown.moves_san.length) : []

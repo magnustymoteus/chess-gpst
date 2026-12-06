@@ -59,3 +59,11 @@ def test_neuron_info(loaded):
     assert ups == sorted(ups, reverse=True) and downs == sorted(downs)
     with pytest.raises(ValueError):
         neuron_info(loaded, [], layer=0, neuron=loaded.config["d_mlp"])
+
+
+def test_layer_views_reflect_interventions(loaded):
+    n = analyze(loaded, ["e2e4"])["layers"][0]["top_neurons"][0]["neuron"]
+    r = analyze(loaded, ["e2e4"], [Intervention(0, n, 0.0)])
+    assert n not in [t["neuron"] for t in r["layers"][0]["top_neurons"]]
+    last_lens = [m["p"] for m in r["layers"][-1]["lens"]]
+    assert last_lens == pytest.approx([m["p"] for m in r["next_moves_intervened"][:3]], abs=1e-5)

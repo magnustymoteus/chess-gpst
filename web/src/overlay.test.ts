@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Analysis } from './api'
-import { middleBoard } from './overlay'
+import { middleBoard, nextMoveArrows } from './overlay'
 
 const mp = (move: string, p: number) => ({ move, san: null, p, legal: true })
 const lens = [mp('g8f6', 0.4), mp('b8c6', 0.2), mp('d7d5', 0.1)]
@@ -48,4 +48,10 @@ test('probe tab is an empty board', () => {
   expect(middleBoard('probe', { analysis, moves, layer: 0, head: 0, selected: null, neuron: null }).fen).toBe(
     '8/8/8/8/8/8/8/8',
   )
+})
+
+test('arrows follow the intervened probabilities when there are interventions', () => {
+  const a = { ...analysis, next_moves: [mp('e2e4', 0.5)], next_moves_intervened: [mp('d2d4', 0.6), { ...mp('a1a8', 0.2), legal: false }] }
+  expect(nextMoveArrows(a)).toEqual([{ from: 'd2', to: 'd4', weight: 0.6 }])
+  expect(nextMoveArrows({ ...a, next_moves_intervened: null })).toEqual([{ from: 'e2', to: 'e4', weight: 0.5 }])
 })

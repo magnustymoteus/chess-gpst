@@ -1,6 +1,6 @@
 // What the middle ("inside the model") board shows for each tab.
 import type { Analysis, NeuronInfo } from './api'
-import type { Overlay } from './chess'
+import type { Arrow, Overlay } from './chess'
 
 export type Tab = 'neurons' | 'attention' | 'lens' | 'probe'
 
@@ -84,3 +84,11 @@ export function middleBoard(tab: Tab, ctx: MiddleContext): MiddleBoard {
 }
 
 export const pct = (p: number) => `${(100 * p).toFixed(p < 0.1 ? 1 : 0)}%`
+
+/** Top-3 legal next moves as arrows; follows the interventions when there are any, like the model's play. */
+export function nextMoveArrows(analysis: Analysis): Arrow[] {
+  return (analysis.next_moves_intervened ?? analysis.next_moves)
+    .filter((m) => m.legal)
+    .slice(0, 3)
+    .map((m) => ({ from: m.move.slice(0, 2), to: m.move.slice(2, 4), weight: m.p }))
+}
