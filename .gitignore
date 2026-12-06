@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Data and checkpoints (large, regenerable)
+data/
+runs/
+.superpowers/
+web/node_modules/
+web/dist/
