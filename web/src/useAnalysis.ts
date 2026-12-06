@@ -11,6 +11,8 @@ type Result = {
   loading: boolean
   /** true when `data` answers exactly the current model, moves and interventions */
   fresh: boolean
+  /** ask again for the current position (after an error) */
+  retry: () => void
 }
 
 const keyOf = (r: AnalysisRequest) => JSON.stringify(r)
@@ -25,6 +27,7 @@ export function useAnalysis(model: string | null, moves: string[], interventions
     key: null,
   })
   const [failed, setFailed] = useState<{ key: string; error: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const latest = useRef(key)
   latest.current = key
 
@@ -46,7 +49,7 @@ export function useAnalysis(model: string | null, moves: string[], interventions
     return () => clearTimeout(timer)
     // `key` captures model, moves and interventions
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, attempt])
 
   const fresh = key !== null && got.key === key
   return {
@@ -55,5 +58,9 @@ export function useAnalysis(model: string | null, moves: string[], interventions
     error: failed && failed.key === key ? failed.error : null,
     loading: key !== null && !fresh && failed?.key !== key,
     fresh,
+    retry: () => {
+      setFailed(null)
+      setAttempt((n) => n + 1)
+    },
   }
 }

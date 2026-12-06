@@ -44,7 +44,7 @@ export default function App() {
 
   const info = models.find((m) => m.name === model)
   const nLayers = info?.n_layers ?? 0
-  const { data, fresh, loading, error } = useAnalysis(model, game.moves, game.interventions)
+  const { data, fresh, loading, error, retry } = useAnalysis(model, game.moves, game.interventions)
   const playersTurn = isPlayersTurn(game.moves, game.player)
   const neuron = useNeuron(model, game.moves, selected, game.interventions)
 
@@ -92,6 +92,7 @@ export default function App() {
   let status = ''
   if (shown?.game_over && fresh) status = `Game over: ${shown.game_over}`
   else if (!model) status = ''
+  else if (error) status = 'Waiting for the server'
   else if (playersTurn) status = fresh ? 'Your move' : 'Analysing…'
   else status = 'Model is thinking…'
 
@@ -112,7 +113,12 @@ export default function App() {
         onUndo={() => dispatch({ type: 'undo' })}
         canUndo={game.moves.length > (game.player === 'w' ? 0 : 1)}
       />
-      {(modelsError || error) && <div className="banner">{modelsError ?? error}</div>}
+      {(modelsError || error) && (
+        <div className="banner">
+          <span>{modelsError ?? error}</span>
+          <button onClick={() => (modelsError ? window.location.reload() : retry())}>Retry</button>
+        </div>
+      )}
       <div className="columns">
         <section className="col">
           <div className="col-title">
